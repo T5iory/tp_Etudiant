@@ -59,4 +59,42 @@ final class Remises
             return 0;
         }
     }
+
+    /**
+     * Montant d'une remise en ariary (R10) : sous_total × pourcentage / 100,
+     * arrondi à l'ariary le plus proche (0,5 vers le haut), en entiers seulement.
+     */
+    public static function montant(int $sousTotal, int $pourcentage): int
+    {
+        return intdiv($sousTotal * $pourcentage + 50, 100);
+    }
+
+    /**
+     * Remise retenue (R10) : les remises ne se cumulent pas, on applique la plus forte.
+     * En cas d'égalité de pourcentage, la remise de longue durée est retenue.
+     * @param string[] $nuits liste des nuits du séjour (dates AAAA-MM-JJ)
+     * @return array{type: string, pourcentage: int, montant: int}
+     */
+    public static function remiseRetenue(PDO $db, string $email, array $nuits, int $sousTotal, string $aujourdhui): array
+    {
+        $duree = self::pourcentageDuree($nuits);
+        $fidelite = self::pourcentageFidelite($db, $email, $nuits, $aujourdhui);
+
+        if ($duree === 0 && $fidelite === 0) {
+            $type = 'aucune';
+            $pourcentage = 0;
+        } else if ($duree >= $fidelite) {
+            $type = 'longue durée';
+            $pourcentage = $duree;
+        } else {
+            $type = 'fidélité';
+            $pourcentage = $fidelite;
+        }
+
+        return [
+            'type' => $type,
+            'pourcentage' => $pourcentage,
+            'montant' => self::montant($sousTotal, $pourcentage),
+        ];
+    }
 }
