@@ -45,7 +45,7 @@ final class Validation
      * @param array<string,mixed>|null $bungalow ligne de la table bungalow (null si introuvable)
      * @return string[]
      */
-    public static function erreurs(array $saisie, ?array $bungalow, string $aujourdhui): array
+    public static function erreurs(array $saisie, ?array $bungalow, string $aujourdhui, Disponibilite $dispo): array
     {
         if (Dates::lire($saisie['arrivee']) === null
             || Dates::lire($saisie['depart']) === null
@@ -73,6 +73,12 @@ final class Validation
                     . "le bungalow en offre " . (int) $bungalow['capacite'] . ".";
             }
         }
+
+        $datesCoherentes = self::erreursDates($saisie['arrivee'], $saisie['depart'], $aujourdhui) === [];
+            if ($datesCoherentes
+                && !$dispo->estLibre($saisie['id_bungalow'], $saisie['arrivee'], $saisie['depart'])) {
+                $erreurs[] = "Le bungalow n'est pas disponible sur ces dates.";
+            }
 
         return $erreurs;
     }

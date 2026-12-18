@@ -6,6 +6,7 @@ require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
 use Bungalows\Validation;
+use Bungalows\Disponibilite;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -60,18 +61,29 @@ Flight::route('GET /', fn () => page());
 
 Flight::route('POST /devis', function () {
     $saisie = demande();
+    $db = Base::ouvrir();
 
-    $req = Base::ouvrir()->prepare('SELECT * FROM bungalow WHERE id = ?');
+    $req = $db->prepare('SELECT * FROM bungalow WHERE id = ?');
     $req->execute([$saisie['id_bungalow']]);
     $bungalow = $req->fetch() ?: null;
 
-    $erreurs = Validation::erreurs($saisie, $bungalow, jourDuFormulaire());
+    $erreurs = Validation::erreurs(
+        $saisie,
+        $bungalow,
+        jourDuFormulaire(),
+        new Disponibilite($db)  
+    );
+
+    $lignes = [];
+    if ($erreurs === []) {
+        $lignes[] = ['Statut', 'Demande acceptable'];
+    }
 
     page([
         'saisie'   => $saisie,
         'resultat' => [
             'erreurs'    => $erreurs,
-            'lignes'     => [],
+            'lignes'     => $lignes,
             'detail'     => [],
             'reservable' => $erreurs === [],
         ],
