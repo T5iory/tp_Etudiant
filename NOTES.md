@@ -105,3 +105,45 @@ Avec `BEGIN IMMEDIATE`, le client 1 prend le verrou d'écriture dès le début d
 3. Piste fausse suivie avant de trouver (facultatif).
 4. Correction : ce qui a été changé, avec le hash du commit.
 5. Leçon : le test qui l'aurait détecté plus tôt.
+
+
+## N3.1 : table de décision de l'annulation (R13, R14)
+
+Variables :
+- j = Dates::ecartJours(date d'annulation, arrivée) : jours avant l'arrivée
+  (négatif si l'arrivée est dépassée)
+- haute = Saison::coefficient(nuit d'arrivée) === 150
+  (seule la nuit d'arrivée compte, pas le reste du séjour)
+- base de la pénalité = net de la réservation
+- pénalité = arrondi(net × pourcentage / 100), 0,5 vers le haut
+
+Refus avant tout calcul : réservation inconnue, déjà ANNULEE,
+date d'annulation >= date de départ (séjour terminé).
+
+| Palier | Hors haute saison (j) | Haute saison (j) | Pénalité |
+|---|---|---|---|
+| 1 | j >= 14       | j >= 28        | 0 %   |
+| 2 | 7 <= j <= 13  | 14 <= j <= 27  | 30 %  |
+| 3 | 2 <= j <= 6   | 4 <= j <= 13   | 70 %  |
+| 4 | j <= 1        | j <= 3         | 100 % |
+
+(le palier 4 inclut j négatif : arrivée dépassée mais départ pas encore atteint)
+
+Résultats :
+- remboursement = max(0, versé - pénalité)
+- reste dû      = max(0, pénalité - versé)
+
+Exemples aux bornes (net 456 000, versé 137 000, Ylang 10 → 14 janv. 2027, hors haute) :
+| Annulation | j | Palier | Pénalité | Remboursement | Reste dû |
+|---|---|---|---|---|---|
+| 27 déc. 2026 | 14 | 1 | 0 | 137 000 | 0 |
+| 3 janv. 2027 | 7  | 2 | 136 800 | 200 | 0 |
+| 5 janv. 2027 | 5  | 3 | 319 200 | 0 | 182 200 |
+
+Exemples haute saison (Vanille 10 → 15 août 2027, net 1 458 000, versé 438 000) :
+| Annulation | j | Palier | Pénalité | Remboursement | Reste dû |
+|---|---|---|---|---|---|
+| 13 juil. 2027 | 28 | 1 | 0 | 438 000 | 0 |
+| 28 juil. 2027 | 13 | 3 | 1 020 600 | 0 | 582 600 |
+| 6 août 2027    | 4  | 3 | 1 020 600 | 0 | 582 600 |
+| 7 août 2027    | 3  | 4 | 1 458 000 | 0 | 1 020 000 |

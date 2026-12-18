@@ -25,6 +25,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 5 |18/12 13h26 |2 |  prix d'une nuit|`35aca26` |  test_tarif.php | |
 | 6 |18/12 13h33 |2 |  Séjour minimal|`fe3210d` |  test_minimal.php | |
 | 7 |18/12 13h52 |2 |  séjour minimal puis devis complet|`a3feb67` |  insertion demande de sejour | |
+| 8 |18/12 14h12 |2 | Table de décision de l'annulation| |  | |
 
 ## Relectures croisées
 
