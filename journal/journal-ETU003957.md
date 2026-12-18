@@ -27,7 +27,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 7 |18/12 13h52 |2 |  séjour minimal puis devis complet|`a3feb67` |  insertion demande de sejour | |
 | 8 |18/12 14h12 |2 | Table de décision de l'annulation|`7ae1706` | |
 | 9 |18/12 14h18 |2 | Classe d'annulation| `eede111`| test_annulation.php| |
-| 10 |18/12 14h26 |2 | Route POST /annuler/@id : refus| | test sur interface bouton annuler si remplis les conditions il y a succes| |
+| 10 |18/12 14h26 |2 | Route POST /annuler/@id : refus| `2ff63cc`| test sur interface bouton annuler si remplis les conditions il y a succes| |
 
 ## Relectures croisées
 
