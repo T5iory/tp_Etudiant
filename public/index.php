@@ -58,9 +58,14 @@ Flight::route('GET /', fn () => page());
 //   POST /reserver       enregistre la réservation
 //   POST /annuler/@id    annule une réservation
 
-Flight::route('POST /devis' , function () {
+Flight::route('POST /devis', function () {
     $saisie = demande();
-    $erreurs = Validation::erreursDates($saisie['arrivee'], $saisie['depart'], jourDuFormulaire());
+
+    $req = Base::ouvrir()->prepare('SELECT * FROM bungalow WHERE id = ?');
+    $req->execute([$saisie['id_bungalow']]);
+    $bungalow = $req->fetch() ?: null;
+
+    $erreurs = Validation::erreurs($saisie, $bungalow, jourDuFormulaire());
 
     page([
         'saisie'   => $saisie,
@@ -71,7 +76,6 @@ Flight::route('POST /devis' , function () {
             'reservable' => $erreurs === [],
         ],
     ]);
-    
 });
 
 Flight::start();
