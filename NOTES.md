@@ -77,7 +77,7 @@ Cas de test aux bornes de chaque palier :
 
 **Question 3.** « Non cumulable » (R10) : plusieurs remises existent, mais on n'applique que la plus forte. Dans l'exemple C, la fidélité de 8 % est possible mais écartée au profit de la longue durée à 10 %. « Non applicable » (R9) : la condition n'est pas remplie, donc la remise n'existe pas. Dans l'exemple E, une nuit est de haute saison, donc la fidélité n'est jamais calculée, même avec 5 séjours terminés. En code : R9 filtre d'abord les remises possibles, puis R10 choisit la plus forte parmi elles.
 
-**Question 4.** La taxe de séjour n'est comptée que sur les 7 premières nuits : 2 adultes × 2 000 Ar × min(14, 7) nuits = 28 000 Ar.
+**Question 4.** R11 limite la taxe de séjour aux **7 premières nuits** : au-delà, les nuits ne sont plus taxées. L'exemple F a 14 nuits et 2 adultes, donc seules 7 nuits comptent : 2 adultes × 2 000 Ar × 7 nuits = 28 000 Ar (et non 2 × 2 000 × 14 = 56 000 Ar). C'est le même montant que l'exemple B (7 nuits) ou G (10 nuits). La taxe n'est pas non plus remisée : la remise de 15 % de l'exemple F ne la change pas. Vérifié par `php tests/test-taxe-acompte.php` et `php tests/test-exemples-niveau2.php`.
 
 **Question 5.** Seule la nuit d'arrivée décide de la saison. Le 14 juillet est en saison moyenne : les seuils restent normaux, et 13 jours avant tombent dans le palier 7 à 13 jours, donc 30 %. Le 15 juillet est en haute saison : les seuils sont doublés, et 13 jours avant tombent dans le palier 4 à 13 jours, donc 70 %. En haute saison, la gérante ne revend pas le bungalow, d'où la sévérité.
 
