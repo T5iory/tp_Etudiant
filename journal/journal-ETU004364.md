@@ -35,9 +35,7 @@
 | Niveau | Étiquette Git | Hash    |
 | ------ | -------------- | ------- |
 | 1      | `niveau-1`   |    2a2465c
-     |
 | 2      | `niveau-2`   | fb1dff7 |
-|        |                |         |
 | 3      |                |         |
 
 2a2465c
