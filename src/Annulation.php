@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Bungalows;
 
+use PDO;
+
 final class Annulation
 {
     /**
@@ -23,7 +25,7 @@ final class Annulation
         $haute = Saison::coefficient($arrivee) === 150;
         $k = $haute ? 2 : 1;
 
-        // R13 : paliers (14 / 7 / 2 jours, ×2 en haute saison)
+        // R13 : paliers (14 / 7 / 2 jours, x2 en haute saison)
         if ($jours >= 14 * $k) {
             $pourcentage = 0;
         } elseif ($jours >= 7 * $k) {
@@ -45,5 +47,53 @@ final class Annulation
             'remboursement' => max(0, $verse - $penalite),
             'resteDu'       => max(0, $penalite - $verse),
         ];
+    }
+
+    /**
+     * N3.3 : annule une réservation (suppression logique, jamais de DELETE).
+     * @return array{type:string, texte:string} message pour la page
+     */
+    public static function annuler(PDO $db, int $id, string $aujourdhui): array
+    {
+        // La date d'annulation doit être une vraie date
+        if (Dates::lire($aujourdhui) === null) {
+            return ['type' => 'erreur', 'texte' => "La date du jour est invalide."];
+        }
+
+        // Refus 1 : réservation inconnue
+        $req = $db->prepare('SELECT * FROM reservation WHERE id = ?');
+        $req->execute([$id]);
+        $r = $req->fetch();
+        if (!$r) {
+            return ['type' => 'erreur', 'texte' => "Réservation inconnue."];
+        }
+
+        // Refus 2 : déjà annulée
+        if ($r['statut'] !== 'CONFIRMEE') {
+            return ['type' => 'erreur', 'texte' => "La réservation n° $id est déjà annulée."];
+        }
+
+        // Refus 3 : date d'annulation >= départ (séjour terminé)
+        if ($aujourdhui >= $r['depart']) {
+            return ['type' => 'erreur', 'texte' => "Annulation impossible : le séjour est terminé (départ le {$r['depart']})."];
+        }
+
+        // Calcul R13 / R14
+        $c = self::calculer((int) $r['net'], (int) $r['verse'], $r['arrivee'], $aujourdhui);
+
+        // Suppression logique : la ligne reste, seul le statut change
+        $maj = $db->prepare(
+            "UPDATE reservation
+                SET statut = 'ANNULEE', penalite = ?, remboursement = ?, annulee_le = ?
+              WHERE id = ? AND statut = 'CONFIRMEE'"
+        );
+        $maj->execute([$c['penalite'], $c['remboursement'], $aujourdhui, $id]);
+
+        $texte = "Réservation n° $id annulée : pénalité {$c['penalite']} Ar ({$c['pourcentage']} %), "
+            . "remboursement {$c['remboursement']} Ar";
+        if ($c['resteDu'] > 0) {
+            $texte .= ", reste dû {$c['resteDu']} Ar";
+        }
+        return ['type' => 'ok', 'texte' => $texte . '.'];
     }
 }

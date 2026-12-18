@@ -10,6 +10,7 @@ use Bungalows\Disponibilite;
 use Bungalows\Tarif;
 use Bungalows\SejourMinimal;
 use Bungalows\Devis;
+use Bungalows\Annulation;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -106,6 +107,13 @@ Flight::route('POST /devis', function () {
             'reservable' => $erreurs === [],
         ],
     ]);
+});
+
+
+// N3.3 : annulation (suppression logique)
+Flight::route('POST /annuler/@id', function ($id) {
+    $message = Annulation::annuler(Base::ouvrir(), (int) $id, jourDuFormulaire());
+    page(['message' => $message]);
 });
 
 Flight::start();
