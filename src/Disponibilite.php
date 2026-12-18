@@ -16,17 +16,16 @@ final class Disponibilite
     {
         $sql = "SELECT
                 (SELECT COUNT(*) FROM reservation
-                  WHERE id_bungalow = :bungalow
+                  WHERE id_bungalow = ?
                     AND statut = 'CONFIRMEE'
-                    AND arrivee < :depart AND :arrivee < depart)
+                    AND arrivee < ? AND ? < depart)
               + (SELECT COUNT(*) FROM fermeture
-                  WHERE id_bungalow = :bungalow
-                    AND debut < :depart AND :arrivee < fin)";
+                  WHERE id_bungalow = ?
+                    AND debut < ? AND ? < fin)";
         $requete = $this->db->prepare($sql);
         $requete->execute([
-            ':bungalow' => $idBungalow,
-            ':arrivee' => $arrivee,
-            ':depart' => $depart,
+            $idBungalow, $depart, $arrivee,
+            $idBungalow, $depart, $arrivee,
         ]);
         return (int) $requete->fetchColumn();
     }
