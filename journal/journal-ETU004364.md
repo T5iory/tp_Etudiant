@@ -15,6 +15,12 @@
 | 5 | 18/12 11h48 | 1 | N1.6 : paramètres `:nom` remplacés par des `?` | `51f7dc0` | Mêmes 7 essais | Avec `?`, les valeurs doivent suivre l'ordre de la requête |
 | 6 | 18/12 11h59 | 1 | N1.7 : paramètre `$idIgnore` pour ignorer une réservation précise (`id != ?`) | `48006f5` | Ylang 11 → 13 janvier : occupé, libre en ignorant la réservation de Rakoto | Valeur par défaut 0 : aucune réservation ignorée (les numéros commencent à 1) |
 | 7 | 18/12 12h06 | 1 | N1.8 : script `tests/test-disponibilite.php` et correction de l'ordre des paramètres | `55946e5` | 8 / 8 essais réussis (7 du sujet + ignorer une réservation) | Bogue : après le déplacement de `id != ?` dans la requête, le tableau d'`execute` n'était plus dans le même ordre : 4 essais sur 8 échouaient |
+| 8 | 18/12 13h11 | 2 | N2.6 : remise de longue durée `Remises::pourcentageDuree` (10 % dès 7 nuits, 15 % dès 14) | `3e77cc1` | `tests/test-remises.php` : 5 / 5 (3, 6, 7, 13 et 14 nuits écrites à la main) | Tester 14 avant 7, sinon 14 nuits donne 10 % |
+| 9 | 18/12 13h16 | 2 | N2.7 : remise de fidélité, requête SQL des séjours terminés (`sejoursTermines`) et `pourcentageFidelite` | `99b5981` | `tests/test-fidelite.php` : 11 / 11 (D, D2, E, courriel en majuscules, départ le jour même, séjour annulé) | Courriel nettoyé (`trim` + minuscules) ; une seule nuit de haute saison suffit pour écarter la fidélité |
+| 10 | 18/12 13h41 | 2 | N2.8 : `Remises::montant` (arrondi à l'ariary) et `remiseRetenue` (la plus forte, égalité : longue durée) | `0b3f9db` | `tests/test-remise-retenue.php` : 12 / 12 (arrondis 1,5 → 2 et 1,4 → 1, exemples B à G) | Arrondi en entiers : `intdiv(x + 50, 100)` |
+| 11 | 18/12 13h41 | 2 | N2.9 : classe `Devis`, taxe de séjour (`taxe`) et acompte (`acompte`) | `0b3f9db` | `tests/test-taxe-acompte.php` : 17 / 17 (exemples A à H, arrivée dans 6 et 7 jours, acompte plafonné au net) | Arrivée dans 7 jours pile : 30 % normal (« moins de 7 jours ») |
+| 12 | 18/12 13h43 | 2 | N2.10 : vérification de bout en bout des exemples B, C, D, D2, E, F, G (avec `Tarif` de Tsiory) | `4d03686` | `tests/test-exemples-niveau2.php` : 7 / 7 | Les classes de A et de B fonctionnent ensemble |
+| 13 | 18/12 13h43 | 2 | N2.11 : Questions 3 et 4 dans `NOTES.md` | `4d03686` | Exemple F : taxe 28 000 Ar (7 nuits taxées sur 14) | |
 
 ## Relectures croisées
 
