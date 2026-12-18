@@ -21,7 +21,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 1 |18/12 11h57 |1 |Controle des dates |`b0857f0` |date arrivee vide, date arrivee < date depart , date arrivee == date depart | |
 | 2 |18/12 12h18 |1 |Controle de capacite |`0eeb16f` |date = 2026-12-20 → 2026-12-22;  2 adultes/3 enfants;  3 adultes, 3 enfants; 0 adulte, 2 enfants; 2026-12-20 → 2027-02-01 (43 nuits);  0 adulte + 6 enfants + 40 nuits; arrivée vide + 0 adulte | |
 | 3 |18/12 12h38 |1 | enchainement des controles, affichage liste des refus ou demande acceptable|`2a2465c` | entree un bungalow deja occupe dans la liste des Reservations | |
-| 4 |18/12 12h38 |2 |  Classe de saison| | entree des dates entre les saisons ,test realiser a partir de test_saison.php | |
+| 4 |18/12 13h02 |2 |  Classe de saison|`e4ce80e` | entree des dates entre les saisons ,test realiser a partir de test_saison.php | |
 
 ## Relectures croisées
 
