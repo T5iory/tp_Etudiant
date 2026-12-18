@@ -25,7 +25,7 @@ final class Disponibilite
                     AND debut < ? AND ? < fin)";
         $requete = $this->db->prepare($sql);
         $requete->execute([
-            $idBungalow,$idIgnore, $depart, $arrivee,
+            $idBungalow, $depart, $arrivee, $idIgnore,
             $idBungalow, $depart, $arrivee,
         ]);
         return (int) $requete->fetchColumn();
