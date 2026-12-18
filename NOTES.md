@@ -94,6 +94,17 @@ Cas de test aux bornes de chaque palier :
 
 Avec `BEGIN IMMEDIATE`, le client 1 prend le verrou d'écriture dès le début de sa transaction. Le client 2 ne peut pas démarrer la sienne (il attend ou reçoit « base verrouillée ») tant que le client 1 n'a pas fait `COMMIT`. Quand le client 2 peut enfin vérifier, il voit la réservation du client 1 et est refusé. La vérification et l'insertion forment ainsi un bloc indivisible.
 
+Même séquence avec `Reservation::enregistrer` :
+
+| Temps | Client 1 | Client 2 |
+| ----- | -------- | -------- |
+| t1 | `BEGIN IMMEDIATE` : prend le verrou d'écriture | |
+| t2 | Vérifie la disponibilité : libre | `BEGIN IMMEDIATE` : bloqué, attend le verrou |
+| t3 | Insère sa réservation, `COMMIT` : libère le verrou | (attend toujours) |
+| t4 | | Obtient le verrou, vérifie : occupé, `ROLLBACK`, refus |
+
+Un simple `BEGIN` ne suffirait pas : en SQLite, il ne prend le verrou d'écriture qu'au premier `INSERT`. Les deux clients pourraient donc encore vérifier en même temps et voir « libre » tous les deux. `IMMEDIATE` prend le verrou **avant** la vérification. Démontré par `php concurrence.php` : (a) sans verrou, 2 réservations pour le même séjour ; (b) avec la méthode protégée, le client 2 est bloqué (« database is locked ») puis refusé, 1 seule réservation.
+
 **Question bonus** (si le bonus B est traité). Non, le déclencheur ne rend pas `BEGIN IMMEDIATE` inutile. Le déclencheur est le dernier filet : même un `INSERT` écrit à la main est contrôlé. Mais il ne protège que contre le chevauchement et réagit par une erreur au dernier moment. `BEGIN IMMEDIATE` garantit que tout le déroulé (contrôles, calcul du devis, insertion) se fait sur un état stable et permet un refus propre côté application. Les deux se complètent (défense en profondeur).
 
 ## Bogue le plus instructif
