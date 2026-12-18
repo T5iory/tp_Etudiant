@@ -7,6 +7,8 @@ require __DIR__ . '/../vendor/autoload.php';
 use Bungalows\Base;
 use Bungalows\Validation;
 use Bungalows\Disponibilite;
+use Bungalows\Tarif;
+use Bungalows\SejourMinimal;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -52,31 +54,35 @@ function jourDuFormulaire(): string
     return $jour !== '' ? $jour : date('Y-m-d');
 }
 
-Flight::route('GET /', fn () => page());
-
-// À AJOUTER PAR VOUS (voir tp-etudiant.md) :
-//   POST /devis          calcule et affiche le devis, ou les refus
-//   POST /reserver       enregistre la réservation
-//   POST /annuler/@id    annule une réservation
-
 Flight::route('POST /devis', function () {
     $saisie = demande();
     $db = Base::ouvrir();
 
+    // Bungalow choisi (null s'il n'existe pas)
     $req = $db->prepare('SELECT * FROM bungalow WHERE id = ?');
     $req->execute([$saisie['id_bungalow']]);
     $bungalow = $req->fetch() ?: null;
 
-    $erreurs = Validation::erreurs(
-        $saisie,
-        $bungalow,
-        jourDuFormulaire(),
-        new Disponibilite($db)  
-    );
+    $jour = jourDuFormulaire();
+
+    // Contrôles : dates, durée, adulte, capacité, bungalow, disponibilité, séjour minimal
+    $erreurs = Validation::erreurs($saisie, $bungalow, $jour, new Disponibilite($db));
 
     $lignes = [];
+    $detail = [];
+
     if ($erreurs === []) {
+        $prixBase = (int) $bungalow['prix_base'];
+
+        // Nuits et prix de chaque nuit (R6)
+        $detail = Tarif::detailNuits($prixBase, $saisie['arrivee'], $saisie['depart']);
+        $nbNuits = count($detail);
+        $sousTotal = array_sum(array_column($detail, 1));
+
         $lignes[] = ['Statut', 'Demande acceptable'];
+        $lignes[] = ['Nombre de nuits', $nbNuits];      // string : pas formaté en Ar
+        $lignes[] = ['Sous-total', $sousTotal];         // int : formaté en Ar par la vue
+
     }
 
     page([
@@ -84,7 +90,7 @@ Flight::route('POST /devis', function () {
         'resultat' => [
             'erreurs'    => $erreurs,
             'lignes'     => $lignes,
-            'detail'     => [],
+            'detail'     => $detail,
             'reservable' => $erreurs === [],
         ],
     ]);
