@@ -9,6 +9,7 @@ use Bungalows\Validation;
 use Bungalows\Disponibilite;
 use Bungalows\Tarif;
 use Bungalows\SejourMinimal;
+use Bungalows\Devis;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -79,10 +80,21 @@ Flight::route('POST /devis', function () {
         $nbNuits = count($detail);
         $sousTotal = array_sum(array_column($detail, 1));
 
-        $lignes[] = ['Statut', 'Demande acceptable'];
-        $lignes[] = ['Nombre de nuits', $nbNuits];      // string : pas formaté en Ar
-        $lignes[] = ['Sous-total', $sousTotal];         // int : formaté en Ar par la vue
+        $remise = 0;   
 
+        $net = $sousTotal - $remise;
+        $taxe = Devis::taxe($saisie['adultes'], $nbNuits);              // R11 (B)
+        $total = $net + $taxe;
+        $acompte = Devis::acompte($net, $saisie['arrivee'], $jour);     // R12 (B)
+
+        $lignes[] = ['Statut', 'Demande acceptable'];
+        $lignes[] = ['Nombre de nuits', (string) $nbNuits];   // string : pas formaté en Ar
+        $lignes[] = ['Sous-total', $sousTotal];
+        $lignes[] = ['Remise', $remise];
+        $lignes[] = ['Net', $net];
+        $lignes[] = ['Taxe de séjour', $taxe];
+        $lignes[] = ['Total à payer', $total];
+        $lignes[] = ['Acompte', $acompte];
     }
 
     page([
