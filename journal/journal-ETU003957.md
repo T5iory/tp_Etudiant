@@ -23,7 +23,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 3 |18/12 12h38 |1 | enchainement des controles, affichage liste des refus ou demande acceptable|`2a2465c` | entree un bungalow deja occupe dans la liste des Reservations | |
 | 4 |18/12 13h02 |2 |  Classe de saison|`e4ce80e` | entree des dates entre les saisons ,test realiser a partir de test_saison.php | |
 | 5 |18/12 13h26 |2 |  prix d'une nuit|`35aca26` |  test_tarif.php | |
-| 6 |18/12 13h33 |2 |  Séjour minimal| |  test_minimal.php | |
+| 6 |18/12 13h33 |2 |  Séjour minimal|`fe3210d` |  test_minimal.php | |
 
 ## Relectures croisées
 
