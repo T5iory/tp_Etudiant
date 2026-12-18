@@ -10,6 +10,8 @@ use Bungalows\Disponibilite;
 use Bungalows\Tarif;
 use Bungalows\SejourMinimal;
 use Bungalows\Devis;
+use Bungalows\Remises;
+use Bungalows\Reservation;
 use Bungalows\Annulation;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
@@ -106,6 +108,95 @@ Flight::route('POST /devis', function () {
             'detail'     => $detail,
             'reservable' => $erreurs === [],
         ],
+    ]);
+});
+
+/**
+ * POST /reserver (N3.7) : refait tous les contrôles et tout le devis (on ne fait pas confiance
+ * aux champs cachés du formulaire), puis enregistre la réservation dans une transaction sûre (R15).
+ * L'acompte est considéré comme versé (§2.4).
+ */
+Flight::route('POST /reserver', function () {
+    $saisie = demande();
+    $db = Base::ouvrir();
+    $jour = jourDuFormulaire();
+
+    // Bungalow choisi (null s'il n'existe pas)
+    $req = $db->prepare('SELECT * FROM bungalow WHERE id = ?');
+    $req->execute([$saisie['id_bungalow']]);
+    $bungalow = $req->fetch();
+    if ($bungalow === false) {
+        $bungalow = null;
+    }
+
+    // 1. Mêmes contrôles que le devis : dates, durée, adulte, capacité, bungalow, disponibilité, séjour minimal
+    $erreurs = Validation::erreurs($saisie, $bungalow, $jour, new Disponibilite($db));
+
+    // Pour enregistrer, il faut savoir qui réserve
+    if ($saisie['nom_client'] === '') {
+        $erreurs[] = "Le nom du client est obligatoire pour réserver.";
+    }
+    if ($saisie['email'] === '') {
+        $erreurs[] = "Le courriel est obligatoire pour réserver.";
+    }
+
+    if ($erreurs !== []) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => ['erreurs' => $erreurs, 'lignes' => [], 'detail' => [], 'reservable' => false],
+            'message' => ['type' => 'erreur', 'texte' => "Réservation refusée."],
+        ]);
+        return;
+    }
+
+    // 2. Devis recalculé : nuits -> prix -> sous-total -> remise -> net -> taxe -> acompte
+    $detail = Tarif::detailNuits((int) $bungalow['prix_base'], $saisie['arrivee'], $saisie['depart']);
+    $nuits = [];
+    $sousTotal = 0;
+    for ($i = 0; $i < count($detail); $i++) {
+        $nuits[] = $detail[$i][0];
+        $sousTotal = $sousTotal + $detail[$i][1];
+    }
+    $remise = Remises::remiseRetenue($db, $saisie['email'], $nuits, $sousTotal, $jour);   // R8 à R10
+    $net = $sousTotal - $remise['montant'];
+    $taxe = Devis::taxe($saisie['adultes'], count($nuits));                                // R11
+    $acompte = Devis::acompte($net, $saisie['arrivee'], $jour);                            // R12
+
+    // 3. Enregistrement : vérification + insertion dans la même transaction BEGIN IMMEDIATE (R15)
+    $donnees = $saisie;
+    $donnees['net'] = $net;
+    $donnees['taxe'] = $taxe;
+    $donnees['verse'] = $acompte;   // acompte considéré comme versé
+    $id = Reservation::enregistrer($db, $donnees, $jour);
+
+    if ($id === 0) {
+        // Un autre client a pris le bungalow entre le devis et la réservation
+        page([
+            'saisie' => $saisie,
+            'resultat' => ['erreurs' => ["Le bungalow n'est plus disponible pour ces dates."], 'lignes' => [], 'detail' => [], 'reservable' => false],
+            'message' => ['type' => 'erreur', 'texte' => "Réservation refusée."],
+        ]);
+        return;
+    }
+
+    $lignes = [];
+    $lignes[] = ['Réservation n°', (string) $id];
+    $lignes[] = ['Nombre de nuits', (string) count($nuits)];
+    $lignes[] = ['Sous-total', $sousTotal];
+    if ($remise['pourcentage'] > 0) {
+        $lignes[] = ["Remise {$remise['type']} {$remise['pourcentage']} %", $remise['montant']];
+    } else {
+        $lignes[] = ['Remise', 0];
+    }
+    $lignes[] = ['Net', $net];
+    $lignes[] = ['Taxe de séjour (sur place)', $taxe];
+    $lignes[] = ['Total', $net + $taxe];
+    $lignes[] = ['Acompte versé', $acompte];
+
+    page([
+        'saisie' => $saisie,
+        'resultat' => ['erreurs' => [], 'lignes' => $lignes, 'detail' => $detail, 'reservable' => false],
+        'message' => ['type' => 'ok', 'texte' => "Réservation enregistrée."],
     ]);
 });
 

@@ -5,10 +5,6 @@ namespace Bungalows;
 
 final class Saison
 {
-    /**
-     * Coefficient (en %) de la nuit donnée : 150, 120 ou 100 (R5).
-     * @param string $nuit date au format AAAA-MM-JJ
-     */
     public static function coefficient(string $nuit): int
     {
         $md = substr($nuit, 5);   // "MM-JJ", ex. "07-15"
